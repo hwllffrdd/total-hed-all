@@ -1,0 +1,404 @@
+  {% extends "base_hed.html" %}
+
+{% block title %}About — Total HED-all{% endblock %}
+
+{% block content %}
+<section class="py-5" style="padding-top: 90px !important;">
+  <div class="container">
+    <div class="row">
+      <div class="col-lg-8">
+
+        <h2 class="mb-4">About Total HED-all</h2>
+
+        <h5>What is HED?</h5>
+        <p>
+          HLA Evolutionary Divergence (HED) quantifies how different an individual's two alleles
+          are at a given HLA locus. A higher HED means the two alleles can together present a
+          broader range of pathogen-derived peptides to the immune system — the divergent allele
+          advantage. HED is calculated as the mean Grantham amino acid distance across the
+          relevant positions of the two allele sequences.
+        </p>
+
+        <h5 class="mt-4">Algorithm</h5>
+        <p>
+          For each locus, HED is computed as:
+        </p>
+        <pre class="bg-light p-3 rounded">HED = Σ Grantham(aa1ᵢ, aa2ᵢ) / n_valid_positions</pre>
+        <p>
+          where the sum runs over all positions in the aligned pair of allele sequences,
+          and <em>n_valid_positions</em> is the count of sites where both alleles carry a
+          standard amino acid (non-standard characters are excluded from both numerator and
+          denominator). This mirrors the algorithm of the Lenz CalculateIndividualDivergence.pl
+          script exactly.
+        </p>
+
+        <h5 class="mt-4">Sequence sources and methods by locus</h5>
+        <table class="table table-sm table-bordered">
+          <thead class="table-light">
+            <tr>
+              <th>Locus</th>
+              <th>Class</th>
+              <th>Full mode</th>
+              <th>ABS-only mode</th>
+              <th>Source (full)</th>
+              <th class="text-end">Full alleles</th>
+              <th class="text-end">ABS-only alleles</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for locus, display_name, cls in loci_display %}
+            {% set full_n    = allele_counts.get('full',    {}).get(locus, 0) %}
+            {% set absonly_n = allele_counts.get('absonly', {}).get(locus, 0) %}
+            <tr>
+              <td class="fw-semibold">{{ display_name }}</td>
+              <td>{{ cls }}</td>
+              {% if locus in ('A','B','C') %}
+                <td>Exon 2+3 (181 AA)</td>
+                <td>ABS only (32 AA)</td>
+                <td>Lenz CWD + IMGT 3.64.0</td>
+              {% elif locus in ('DRB1','DQB1') %}
+                <td>Exon 2 (89 AA)</td>
+                <td>ABS only (24 AA)</td>
+                <td>Lenz CWD + IMGT 3.64.0</td>
+              {% elif locus == 'DPB1' %}
+                <td>Exon 2 (87 AA)</td>
+                <td>ABS only (15 AA)</td>
+                <td>IMGT 3.64.0</td>
+              {% elif locus == 'DPA1' %}
+                <td>Exon 2 (81 AA)</td>
+                <td>ABS only (9 AA)</td>
+                <td>IMGT 3.64.0</td>
+              {% elif locus == 'DQA1' %}
+                <td>Exon 2 (82 AA)</td>
+                <td>ABS only (10 AA)</td>
+                <td>IMGT 3.64.0</td>
+              {% else %}
+                <td>Exon 2</td>
+                <td>Exon 2</td>
+                <td>IMGT 3.64.0</td>
+              {% endif %}
+              <td class="text-end">{{ full_n }}</td>
+              <td class="text-end">{{ absonly_n }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+
+        <h5 class="mt-4">Sequence windows</h5>
+        <p>
+          <strong>Full mode</strong> compares the whole peptide-binding domain: exons 2+3 for
+          class I (181 AA) and exon 2 for class II. This is the standard HED, as computed by
+          Pierini &amp; Lenz 2018, Chowell et al. 2019, HLA-HED and cHED. For class II, "exon 2"
+          means the codons encoded entirely by exon 2, in mature-protein numbering; the two
+          codons split across the exon 1/2 and exon 2/3 junctions are left out. This is how the
+          Lenz CWD sequences for DRB1 and DQB1 are cut (mature residues 6–94, 89 AA), and the same
+          definition gives DPB1 6–92 (87 AA), DQA1 6–87 (82 AA) and DPA1 4–84 (81 AA). The exon
+          boundaries were read from the IPD-IMGT/HLA 3.64.0 nucleotide alignments.
+        </p>
+        <p>
+          <strong>ABS-only mode</strong> compares only the residues of the antigen-binding site
+          (ABS). For A, B, C, DRB1 and DQB1 these are the ABSonly FASTAs that the Lenz granthamdist
+          package supplies as an optional variant (32 class I positions after Bjorkman et al.
+          1987; 24 class II positions after the Brown et al. 1988 model). No such files exist for
+          DPB1, DQA1 and DPA1; their positions were derived from crystal structures (see below).
+          ABS-only mode is <em>not</em> the method of Pierini &amp; Lenz 2018 or Chowell et al.
+          2019, both of which used the full domain. ABS-only values are higher than full-mode
+          values and the two must not be mixed or compared directly.
+        </p>
+        <p class="text-muted">
+          <strong>Change in November 2026.</strong> Before this, full mode used mature residues
+          1–90 for DPB1, DQA1 and DPA1. That window included a few residues encoded wholly or
+          partly by exon 1 and, for the α chains, by exon 3, and it left out DPB1 residues 91–92.
+          Most of those positions are invariant, so most values change only slightly, but DQA1
+          residue 2 (D/G) is polymorphic: DQA1*01:01 versus DQA1*01:04, for example, scored 1.04
+          instead of 0. Full-mode results for DPB1, DQA1, DPA1, HED DQ, HED DP and mean class II
+          computed before this change should be recalculated. ABS-only results are unaffected.
+        </p>
+
+        <h5 class="mt-4">Allele coverage</h5>
+        <p>
+          In <strong>full mode</strong>, the Lenz CWD catalogue (Mack et al. 2013) is used as
+          the primary source for A, B, C, DRB1, and DQB1. Alleles absent from the CWD catalogue
+          are resolved via an IMGT/HLA 3.64.0 fallback, giving complete coverage of all
+          characterised alleles for these loci. DPB1, DQA1, and DPA1 are sourced directly from
+          IMGT/HLA 3.64.0 (no Lenz FASTA exists for these loci). Where both sources exist,
+          Lenz CWD sequences always take priority over IMGT to preserve exact compatibility
+          with published HED values (HLA-HED, cHED).
+        </p>
+        <p>
+          In <strong>ABS-only mode</strong>, A, B, C, DRB1, and DQB1 are strictly limited to
+          the Lenz CWD catalogue — no IMGT fallback is applied, because the Lenz ABSonly FASTAs
+          contain only CWD alleles, so rarer alleles of these loci return NA. DPB1 (15 positions),
+          DPA1 (9 positions) and DQA1 (10 positions) use antigen-binding site positions
+          derived from crystal structures (see below).
+        </p>
+
+        <h5 class="mt-4">Notes on DPB1 and DPA1</h5>
+        <p>
+          No published Lenz-style ABSonly FASTA exists for HLA-DPB1. The antigen-binding
+          site (ABS) positions used in ABS-only mode are derived from
+          two crystal structures of the HLA-DP peptide-binding groove:
+        </p>
+        <ul>
+          <li>
+            <strong>Dai et al. 2010</strong> (HLA-DP2 / DPB1*02:01, PDB: 3LQZ) — identifies
+            residues lining the p1, p4, p6, and p9 binding pockets from the first
+            HLA-DP crystal structure.
+          </li>
+          <li>
+            <strong>Klobuch et al. 2022</strong> (HLA-DP1 / DPB1*01:01, PDB: 7T6I) —
+            high-resolution structure of a reverse-binding CMV peptide; provides
+            precise atomic contacts for the P1, P6, and P9 pockets.
+          </li>
+        </ul>
+        <p>
+          15 DPB1 positions are used: 9, 13, 24, 26, 28, 55, 59, 68, 69, 72, 76, 79, 80, 83
+          and 84, in mature-protein numbering (counting from the first residue after the
+          29-residue signal peptide), which is also the β-chain numbering of both crystal
+          structures. They are the β-chain residues the two papers name as lining the p1, p4,
+          p6 and p9 pockets. Position 84 is the P1 anchor partner named in both papers (Asp84 in
+          DP1, Gly84 in DP2) and one of the most polymorphic positions of the locus. Positions
+          31, 52 and 66, which appear in the same figure panels, belong to the α chain and are
+          used for DPA1.
+        </p>
+        <p class="text-muted">
+          An earlier version listed 17 positions: it counted from a signal peptide 4 residues
+          too short, included the three α-chain residues and left out position 84. These errors
+          have been corrected, and the positions are now checked against the deposited structures.
+        </p>
+        <p>
+          In full mode, DPB1 uses exon 2 (87 residues, mature positions 6–92), with the same
+          exon 2 definition as DRB1 and DQB1. DPB1 HED over exon 2 has been used before, for
+          example by Pagliuca et al. 2021 with the Lenz script.
+        </p>
+        <p>
+          The same two structures also identify the α-chain contacts, so
+          <strong>HLA-DPA1</strong> uses 9 antigen-binding site positions in ABS-only mode:
+          11, 31, 52, 53, 54, 62, 65, 66 and 76 (mature-protein numbering, i.e. counting
+          from the first residue after the 31-residue signal peptide). All nine residues
+          were confirmed to reproduce at their published positions in the two alleles the
+          structures were solved with (DPA1*01:03 in Dai et al.; DPA1*02:01 in Klobuch et al.).
+          Five of the nine are more than 97% conserved across IMGT DPA1 alleles; they are
+          retained deliberately, since the Lenz 24-position DRB1/DQB1 list likewise contains
+          many invariant positions and filtering by polymorphism would break consistency with
+          the methodology being reproduced. Because DPA1 is only weakly polymorphic, many
+          genotypes will legitimately score HED = 0 at this locus.
+        </p>
+
+        <h5 class="mt-4">Combined heterodimer scores (exploratory)</h5>
+        <p>
+          Class II molecules are αβ heterodimers: the peptide-binding groove is formed jointly by
+          both chains, so the biologically meaningful unit is arguably the molecule rather than the
+          individual gene. Two optional columns, <strong>HED DQ</strong> and <strong>HED DP</strong>,
+          are reported alongside the per-locus values. They are computed by concatenating the α and
+          β sequences of each of the individual's two molecules and taking the Grantham mean across
+          the combined string, which weights each chain by its own length automatically — in ABS-only
+          mode DQ is weighted 10:24 and DP 9:15, reflecting the β chain's larger share of the groove.
+          In full mode the chains are the exon 2 domains, 82:89 (DQ) and 81:87 (DP), so the combined
+          value is close to, but not exactly, a plain average of the two loci.
+        </p>
+        <p>
+          <strong>Phasing is not required.</strong> Standard HLA genotyping is unphased, so it is not
+          known which α allele sits on the same chromosome as which β allele. This does not matter
+          here: comparing the two heterodimers always pits α1 against α2 at the α positions and β1
+          against β2 at the β positions, whichever way the alleles are phased, and Grantham distance
+          is symmetric — so both phasings give an identical result. What <em>would</em> require phasing
+          is the diversity of the full four-molecule repertoire including trans-paired heterodimers,
+          which is a different quantity that HED does not measure.
+        </p>
+        <p>
+          <strong>Caveats.</strong> These scores are excluded from <em>mean class II</em>, which
+          continues to average the five per-locus values only, so that each chain is not counted
+          twice. The closest published use is Van Den Broek et al. 2026, who computed HED between
+          the whole DQ heterodimers of kidney donors and recipients (α and β chains concatenated).
+          HED DQ here is computed the same way and reproduces the summed Grantham distances behind
+          their published heterodimer values, but it compares an individual's own two DQ molecules,
+          and no published study uses it as a per-individual score. The values are therefore not
+          comparable with any literature figure and should be treated as exploratory. There is no
+          combined HLA-DR score: DRA is essentially monomorphic, so a collapsed DR value would be
+          DRB1 rescaled by a constant — no additional information, and no longer comparable with
+          published DRB1 HED.
+        </p>
+
+        <h5 class="mt-4">Null alleles</h5>
+        <p>
+          HLA allele names may carry a trailing expression suffix. <strong>N</strong> marks a
+          <em>null</em> allele, which produces no protein at all — for example
+          <code>DQB1*03:276N</code>. IMGT's protein alignments omit these alleles entirely,
+          since there is no sequence to align, so they cannot be looked up in either mode.
+        </p>
+        <p>
+          An individual carrying one null allele expresses only a single chain at that locus
+          and is therefore <strong>functionally hemizygous</strong>. There is no pair of
+          molecules that could diverge, so this tool reports <strong>HED = 0</strong> for that
+          locus — the same value as for a homozygote — rather than leaving the cell empty. A
+          note appears in the warnings column identifying the null allele. If <em>both</em>
+          alleles are null the locus is not expressed at all and HED is left undefined (NA).
+        </p>
+        <p>
+          The other expression suffixes — <strong>L</strong> (low), <strong>S</strong>
+          (secreted), <strong>C</strong> (cytoplasmic), <strong>A</strong> (aberrant) and
+          <strong>Q</strong> (questionable) — denote alleles that <em>are</em> expressed, just
+          atypically. They are treated as ordinary alleles and keep their computed HED value.
+        </p>
+        <p class="text-muted">
+          This is a deliberate methodological choice with no published precedent: neither
+          Pierini &amp; Lenz 2018 nor Chowell et al. 2019 addresses null alleles. It should be
+          stated explicitly in any analysis that relies on these values.
+        </p>
+
+        <h5 class="mt-4">Validation</h5>
+        <p>
+          Every reconstructed sequence set is checked against known-correct reference values
+          when the application starts. The checks cover both sources: Lenz CWD FASTA entries
+          (DRB1, DQB1) and IMGT-parsed entries (DPB1, DQA1, DPA1). The latter are the
+          antigen-binding site strings of the exact alleles the crystal structures were solved
+          with — DPB1*01:01 and DPA1*02:01 (Klobuch et al.), DPB1*02:01 and DPA1*01:03
+          (Dai et al.), and DQA1*05:01 (Kim et al., Nguyen et al.) — so they can be verified
+          against the published papers rather than against this tool's own earlier output.
+          If any check fails, calculations for the affected mode are disabled and an error is
+          displayed, rather than returning values that may be silently incorrect.
+        </p>
+        <p>
+          Two more test scripts are run outside the application. <code>test_hed.py</code> pins
+          known values, among them the summed Grantham distances behind the DQ heterodimer HED
+          matrix of Van Den Broek et al. 2026 (source data of their Fig. 1A), which were computed
+          independently of this tool; full mode reproduces every pair of that matrix that does
+          not involve DQB1*03:19. <code>audit_hed.py</code> checks every sequence window against
+          external references: the UniProt reference proteins, the block numbering of the IMGT
+          alignments, the residues named in the crystal-structure papers and the exon boundaries
+          of the IMGT nucleotide alignments.
+        </p>
+
+        <h5 class="mt-4">Notes on DQA1</h5>
+        <p>
+          DQA1 antigen-binding site positions are derived from two crystal structures of
+          the HLA-DQ2 peptide-binding groove:
+        </p>
+        <ul>
+          <li>
+            <strong>Kim et al. 2004</strong> (HLA-DQ2 / DQA1*05:01·DQB1*02:01, PDB: 1S9V)
+            — lists the hydrogen bonds between the αI-gliadin epitope and DQ2, naming
+            Arg-α52, Asn-α62, Asn-α11, Asn-α69, Tyr-α9, Tyr-α22, Arg-α76 and the
+            α53 backbone carbonyl.
+          </li>
+          <li>
+            <strong>Nguyen et al. 2017</strong> (HLA-DQ2.5·CLIP, PDB: 5KSU / 5KSV) —
+            describes the α9–α22–α24–α31–β86–β90 hydrogen bond network spanning the
+            P1 to P4 pockets, adding α24 and α31.
+          </li>
+        </ul>
+        <p>
+          Ten positions are used: α9, α11, α22, α24, α31, α52, α53, α62, α69 and α76.
+          All ten were verified to read exactly as published in DQA1*05:01, the allele both
+          structures were solved with. α51 is excluded because Nguyen et al. describe it as
+          an HLA-DM contact that enters the P1 pocket only on DM binding, not a peptide
+          contact in the loaded molecule.
+        </p>
+        <p>
+          <strong>A note on alignment.</strong> DQA1 carries a polymorphic single-residue
+          deletion at α53, present in 43% of IMGT alleles and absent from the rest
+          (Kim et al. 2004, supporting Fig. 4). DQA1 and DPA1 sequences are therefore stored
+          and compared in gapped alignment coordinates rather than as degapped residue
+          strings: any column where either allele carries a gap is excluded from both the
+          numerator and the denominator of the HED average. Comparing degapped sequences
+          would place allele pairs of differing indel state out of register and inflate HED
+          severely — for example DQA1*03:01 versus DQA1*02:01 reads about 34 when degapped but
+          2.67 when correctly aligned. DRB1, DQB1 and DPB1 are unaffected, as their only
+          alignment gaps are shared by every allele.
+        </p>
+
+        <h5 class="mt-4">Key references</h5>
+        <ol>
+          <li>
+            Grantham R. Amino acid difference formula to help explain protein evolution.
+            <em>Science.</em> 1974;185(4154):862–4.
+            doi:10.1126/science.185.4154.862
+          </li>
+          <li>
+            Bjorkman PJ, Saper MA, Samraoui B, Bennett WS, Strominger JL, Wiley DC.
+            Structure of the human class I histocompatibility antigen, HLA-A2.
+            <em>Nature.</em> 1987;329(6139):506–12.
+            doi:10.1038/329506a0
+            <br>
+            <small class="text-muted">Companion paper defining the antigen-binding site and
+            T-cell recognition regions: same authors, <em>Nature.</em> 1987;329(6139):512–18,
+            doi:10.1038/329512a0. Together these define the 32 class I ABS positions.</small>
+          </li>
+          <li>
+            Brown JH, Jardetzky T, Saper MA, Samraoui B, Bjorkman PJ, Wiley DC.
+            A hypothetical model of the foreign antigen binding site of class II
+            histocompatibility molecules. <em>Nature.</em> 1988;332(6167):845–50.
+            doi:10.1038/332845a0
+            <br>
+            <small class="text-muted">This is the modelling paper from which the 24 class II
+            ABS positions used by Lenz derive. The experimental HLA-DR1 structure appeared
+            five years later: Brown JH et al. Three-dimensional structure of the human class II
+            histocompatibility antigen HLA-DR1. <em>Nature.</em> 1993;364(6432):33–9,
+            doi:10.1038/364033a0.</small>
+          </li>
+          <li>
+            Pierini F, Lenz TL. Divergent allele advantage at human MHC genes: signatures of
+            past and ongoing selection. <em>Mol Biol Evol.</em> 2018;35(9):2145–58.
+            doi:10.1093/molbev/msy116
+          </li>
+          <li>
+            Chowell D et al. Evolutionary divergence of HLA class I genotype impacts efficacy
+            of cancer immunotherapy. <em>Nat Med.</em> 2019;25(11):1715–20.
+            doi:10.1038/s41591-019-0639-4
+          </li>
+          <li>
+            Dai S, Murphy GA, Crawford F, Mack DG, Falta MT, Marrack P, Kappler JW,
+            Fontenot AP. Crystal structure of HLA-DP2 and implications for chronic
+            beryllium disease. <em>Proc Natl Acad Sci USA.</em> 2010;107(16):7425–7430.
+            doi:10.1073/pnas.1001772107
+          </li>
+          <li>
+            Klobuch S, Lim JJ, van Balen P, et al. Human T cells recognize HLA-DP–bound
+            peptides in two orientations. <em>Proc Natl Acad Sci USA.</em>
+            2022;119(49):e2214331119. doi:10.1073/pnas.2214331119
+          </li>
+          <li>
+            Kim CY, Quarsten H, Bergseng E, Khosla C, Sollid LM. Structural basis for
+            HLA-DQ2-mediated presentation of gluten epitopes in celiac disease.
+            <em>Proc Natl Acad Sci USA.</em> 2004;101(12):4175–4179.
+            doi:10.1073/pnas.0306885101
+          </li>
+          <li>
+            Nguyen T-B, Jayaraman P, Bergseng E, Madhusudhan MS, Kim C-Y, Sollid LM.
+            Unraveling the structural basis for the unusually rich association of human
+            leukocyte antigen DQ2.5 with class-II-associated invariant chain peptides.
+            <em>J Biol Chem.</em> 2017;292(22):9218–9228. doi:10.1074/jbc.M117.785139
+          </li>
+          <li>
+            Pagliuca S, Gurnari C, Awada H, et al. The similarity of class II HLA genotypes
+            defines patterns of autoreactivity in idiopathic bone marrow failure disorders.
+            <em>Blood.</em> 2021;138(26):2781–98. doi:10.1182/blood.2021012900
+            <br>
+            <small class="text-muted">HED for A, B, C, DRB1, DQB1 and DPB1 (β chains only),
+            computed with the Lenz script over exon 2 for class II.</small>
+          </li>
+          <li>
+            Van Den Broek DAJ, Agrawal A, Crespo M, et al. A multicenter kidney transplantation
+            study identifies hierarchy and directionality of HLA-DQ alloimmune responses.
+            <em>Nat Commun.</em> 2026;17:9918. doi:10.1038/s41467-026-76912-7
+            <br>
+            <small class="text-muted">HED between whole DQ αβ heterodimers of donor and
+            recipient.</small>
+          </li>
+          <li>
+            Mack SJ et al. Common and well-documented HLA alleles: 2012 update to the
+            CWD catalogue. <em>Tissue Antigens.</em> 2013;81(4):194–203.
+            doi:10.1111/tan.12093
+          </li>
+          <li>
+            IPD-IMGT/HLA Database, release 3.64.0.
+            <a href="https://github.com/ANHIG/IMGTHLA" target="_blank">https://github.com/ANHIG/IMGTHLA</a>
+          </li>
+        </ol>
+
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

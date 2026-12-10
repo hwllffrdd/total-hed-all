@@ -1,0 +1,162 @@
+{% extends "base_hed.html" %}
+{% block title %}HED Results — Total HED-all{% endblock %}
+
+{% block content %}
+<div style="padding-top: 90px;">
+  <div class="container pb-5">
+
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h2 class="mb-1">Results</h2>
+          <span class="badge {{ 'bg-primary' if mode == 'full' else 'bg-secondary' }} fs-6">
+            {{ mode_info.label }}
+          </span>
+          <small class="text-muted ms-2">{{ mode_info.short }}</small>
+        </div>
+        <div>
+          <a href="{{ url_for('hed.download') }}" class="btn btn-outline-secondary btn-sm me-2">
+            Download CSV
+          </a>
+          <a href="{{ url_for('hed.index') }}" class="btn btn-outline-primary btn-sm">
+            New calculation
+          </a>
+        </div>
+      </div>
+    </div>
+
+      {% if mode == 'absonly' %}
+      <div class="alert alert-info py-2 small">
+        <strong>Note on scale:</strong> ABS-only HED values are typically 2–4× higher than
+        full-sequence values (HLA-HED, cHED) because they average over fewer, more polymorphic
+        positions. These values are not directly comparable to full-sequence outputs.
+      </div>
+      {% endif %}
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ 'danger' if category == 'error' else 'warning' }} alert-dismissible fade show">
+          {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+      {% endwith %}
+
+      {% if batch_mode %}
+      <div class="alert alert-secondary">
+        <strong>Batch result: {{ summary.n_total }} samples.</strong>
+        {{ summary.n_ok }} processed without warnings
+        {%- if summary.n_with_errors %}, {{ summary.n_with_errors }} with one or more warnings{% endif %}.
+        <br>
+        The full table is too large to display inline for batches over
+        {{ batch_display_limit }} samples — please download the complete
+        results as CSV. A preview of the first {{ batch_display_limit }}
+        samples is shown below.
+      </div>
+      {% endif %}
+
+      <div class="table-responsive">
+        <table class="table table-hover table-sm align-middle"
+               style="font-family: 'Work Sans', helvetica; font-size: 14px;">
+          <thead class="table-light">
+            <tr>
+              <th>Sample</th>
+              <th>HED A</th>
+              <th>HED B</th>
+              <th>HED C</th>
+              <th>HED DPA1</th>
+              <th>HED DPB1</th>
+              <th>HED DQA1</th>
+              <th>HED DQB1</th>
+              <th>HED DRB1</th>
+              <th class="table-secondary">HED DQ<sup>*</sup></th>
+              <th class="table-secondary">HED DP<sup>*</sup></th>
+              <th>Mean class I</th>
+              <th>Mean class II</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in results %}
+            <tr>
+              <td class="fw-semibold">{{ r.id }}</td>
+              {% for locus in ['A', 'B', 'C', 'DPA1', 'DPB1', 'DQA1', 'DQB1', 'DRB1'] %}
+              {% set val = r.get('HED_' ~ locus) %}
+              <td>
+                {% if val is none %}<span class="text-muted">NA</span>
+                {% else %}{{ "%.4f"|format(val) }}{% endif %}
+              </td>
+              {% endfor %}
+              {% for hd in ['DQ', 'DP'] %}
+              {% set val = r.get('HED_' ~ hd) %}
+              <td class="table-secondary">
+                {% if val is none %}<span class="text-muted">NA</span>
+                {% else %}{{ "%.4f"|format(val) }}{% endif %}
+              </td>
+              {% endfor %}
+              <td>
+                {% if r.mean_class_I is none %}<span class="text-muted">NA</span>
+                {% else %}{{ "%.4f"|format(r.mean_class_I) }}{% endif %}
+              </td>
+              <td>
+                {% if r.mean_class_II is none %}<span class="text-muted">NA</span>
+                {% else %}{{ "%.4f"|format(r.mean_class_II) }}{% endif %}
+              </td>
+            </tr>
+
+            {% if r.errors %}
+            <tr class="table-warning">
+              <td colspan="13" class="small text-muted py-1 ps-4">
+                ⚠ {{ r.errors | join(" · ") }}
+              </td>
+            </tr>
+            {% endif %}
+
+            <tr class="table-light" style="font-size:0.75rem;">
+              <td class="text-muted ps-3" colspan="13">
+                {% for locus, pair in r.alleles.items() %}
+                <span class="me-3"><strong>{{ locus }}:</strong> {{ pair[0] }} / {{ pair[1] }}</span>
+                {% endfor %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card mt-4 shadow-sm">
+        <div class="card-body small text-muted">
+          <strong>Method:</strong>
+          {% if mode == 'full' %}
+            Full-sequence Grantham distance. Class I: full exons 2+3 (181 AA, Lenz CWD FASTA + IMGT 3.64.0 fallback).
+            Class II DRB1/DQB1: exon 2 (89 AA, Lenz CWD FASTA + IMGT 3.64.0 fallback).
+            Class II DPB1: exon 2 (87 AA, IMGT 3.64.0).
+            Class II DQA1/DPA1: exon 2 (82 / 81 AA, IMGT 3.64.0).
+            Results match HLA-HED and cHED for alleles in the Lenz CWD catalogue.
+          {% else %}
+            Antigen-binding site (ABS) residues only.
+            Class I: 32 AA (Bjorkman 1987, Lenz CWD ABSonly FASTA).
+            Class II DRB1/DQB1: 24 AA (Brown 1988, Lenz CWD ABSonly FASTA).
+            Class II DPB1: 15 AA and DPA1: 9 AA (crystal structures Dai 2010 + Klobuch 2022,
+            IMGT 3.64.0).
+            Class II DQA1: 10 AA (crystal structures Kim 2004 + Nguyen 2017, IMGT 3.64.0).
+            <strong>Not numerically comparable to HLA-HED or cHED outputs.</strong>
+          {% endif %}
+          HED = mean Grantham distance across valid positions. NA = allele not in catalogue.
+          See <a href="{{ url_for('hed.about') }}">About</a> for full methodology.
+          <hr class="my-2">
+          <strong><sup>*</sup> HED DQ and HED DP are exploratory combined heterodimer scores.</strong>
+          The class II groove is formed jointly by an α and a β chain, so these compare the
+          individual's two whole molecules by concatenating the α and β sequences, which weights
+          each chain by its own length
+          {%- if mode == 'absonly' %} (DQ 10:24, DP 9:15 ABS positions){% else %} (DQ 82:89, DP 81:87 exon 2 residues, so close to a plain average of the two loci){% endif %}.
+          They do <em>not</em> require phasing: a heterodimer comparison always pits α1 against α2
+          at the α positions and β1 against β2 at the β positions, whichever way the alleles are
+          actually phased. They are <strong>excluded from Mean class II</strong> to avoid
+          double-counting each chain. The closest published use compares the DQ heterodimers of
+          donor and recipient (Van Den Broek et al. 2026); no study uses them as a per-individual
+          score, so they are not comparable with any literature value. HLA-DR has no
+          combined score because DRA is essentially monomorphic.
+        </div>
+      </div>
+
+    </div>
+  </div>
+{% endblock %}

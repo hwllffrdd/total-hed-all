@@ -1,0 +1,324 @@
+{% extends "base_hed.html" %}
+{% block title %}Total HED-all — HLA Evolutionary Divergence Calculator{% endblock %}
+{% block content %}
+<section style="padding: 50px 0 30px;">
+  <div class="container">
+    <div class="d-flex align-items-center gap-3">
+      <img src="{{ url_for('static', filename='assets/img/hed.png') }}" alt="Total HED-all"
+           style="height: 80px; width: auto; flex-shrink: 0;">
+
+      <div>
+        <h1 class="mb-2">Total HED-all</h1>
+        <p class="lead text-muted mb-0 mt-1">
+          HLA Evolutionary Divergence across eight classical loci:<br>
+          HLA-A, -B, -C, -DRB1, -DQB1, -DPB1, -DQA1, -DPA1. <a href="{{ url_for('hed.about') }}">About</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="py-4">
+  <div class="container">
+
+    {% if load_errors %}
+    <div class="alert alert-danger">
+      <strong>Some sequence data could not be loaded:</strong>
+      {% for mode, err in load_errors.items() %}<br>{{ mode }}: {{ err }}{% endfor %}
+    </div>
+    {% endif %}
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+      <div class="alert alert-{{ 'danger' if category == 'error' else 'warning' if category == 'warning' else 'info' }} alert-dismissible fade show">
+        {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+      {% endfor %}
+    {% endwith %}
+
+    <div class="row g-4">
+
+      <!-- Manual entry -->
+      <div class="col-lg-6">
+        <div class="card h-100 shadow-sm">
+          <div class="card-header"><h5 class="mb-0">Single sample: allele selection</h5></div>
+          <div class="card-body">
+            <form action="{{ url_for('hed.calculate') }}" method="POST">
+              <div class="mb-3 p-3 bg-light rounded border">
+                <label class="form-label fw-semibold mb-2">Calculation method</label>
+                {% for mode_key, mode_info in modes.items() %}
+                <div class="form-check">
+                  <input class="form-check-input" type="radio" name="mode"
+                         id="mode_{{ mode_key }}_manual" value="{{ mode_key }}"
+                         {{ 'checked' if mode_key == default_mode }}>
+                  <label class="form-check-label" for="mode_{{ mode_key }}_manual">
+                    <strong>{{ mode_info.label }}</strong><br>
+                    <small class="text-muted">{{ mode_info.short }}</small>
+                  </label>
+                </div>
+                {% endfor %}
+              </div>
+              <p class="text-muted small mb-3">
+                Start typing to search alleles, suggestions appear from the catalogue.
+                You can also type any allele directly (e.g. <code>A*02:01</code>).
+                Leave a locus blank to skip it.
+              </p>
+              {% for locus, display_name, cls in loci_display %}
+              <datalist id="dl_{{ locus }}">
+                {% for allele in allele_lists[locus] %}
+                <option value="{{ allele }}">
+                {% endfor %}
+              </datalist>
+              {% endfor %}
+              {% for locus, display_name, cls in loci_display %}
+              <div class="row mb-2 align-items-center">
+                <div class="col-3">
+                  <label class="form-label mb-0 fw-semibold" style="font-size:0.85rem;">{{ display_name }}</label>
+                  <div class="text-muted" style="font-size:0.7rem;">{{ cls }}</div>
+                </div>
+                <div class="col-4">
+                  <input type="text" class="form-control form-control-sm"
+                         name="{{ locus }}_1" placeholder="Allele 1"
+                         list="dl_{{ locus }}" autocomplete="off" spellcheck="false">
+                </div>
+                <div class="col-4">
+                  <input type="text" class="form-control form-control-sm"
+                         name="{{ locus }}_2" placeholder="Allele 2"
+                         list="dl_{{ locus }}" autocomplete="off" spellcheck="false">
+                </div>
+              </div>
+              {% endfor %}
+              <div class="mt-3">
+                <button type="submit" class="btn btn-primary">Calculate HED</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- File upload -->
+      <div class="col-lg-6">
+        <div class="card h-100 shadow-sm">
+          <div class="card-header"><h5 class="mb-0">Batch: file upload</h5></div>
+          <div class="card-body">
+            <form action="{{ url_for('hed.calculate') }}" method="POST" enctype="multipart/form-data">
+              <div class="mb-3 p-3 bg-light rounded border">
+                <label class="form-label fw-semibold mb-2">Calculation method</label>
+                {% for mode_key, mode_info in modes.items() %}
+                <div class="form-check">
+                  <input class="form-check-input" type="radio" name="mode"
+                         id="mode_{{ mode_key }}_batch" value="{{ mode_key }}"
+                         {{ 'checked' if mode_key == default_mode }}>
+                  <label class="form-check-label" for="mode_{{ mode_key }}_batch">
+                    <strong>{{ mode_info.label }}</strong><br>
+                    <small class="text-muted">{{ mode_info.short }}</small>
+                  </label>
+                </div>
+                {% endfor %}
+              </div>
+              <div class="mb-3">
+                <div class="input-group">
+                  <label class="btn btn-outline-secondary mb-0" style="white-space:nowrap;">
+                    Browse…
+                    <input type="file" name="file" accept=".csv,.tsv,.txt" class="d-none" multiple
+                           onchange="this.closest('.input-group').querySelector('.file-name').textContent = this.files.length > 1 ? this.files.length + ' files selected' : (this.files[0] ? this.files[0].name : 'No file selected')">
+                  </label>
+                  <span class="form-control file-name text-muted">No file selected</span>
+                </div>
+                <button type="submit" class="btn btn-primary">Upload and Calculate</button>
+              </div>
+
+              <div class="mb-2">
+                <details class="border rounded small">
+                  <summary class="px-3 py-2 text-muted" style="cursor:pointer; list-style:none; user-select:none;">
+                    &#9656; Supported formats
+                  </summary>
+                  <div class="px-3 pb-3 pt-1">
+                    <p class="mt-2 mb-1"><strong>cHED / extended format</strong> (comma-separated):</p>
+                    <pre class="bg-light p-2 rounded" style="font-size:0.7rem;">ID,A_1,A_2,B_1,B_2,C_1,C_2,DRB1_1,DRB1_2,DQB1_1,DQB1_2,DPB1_1,DPB1_2,DQA1_1,DQA1_2,DPA1_1,DPA1_2</pre>
+                    <p class="mt-2 mb-1"><strong>HLA-HED format</strong> (tab-separated):</p>
+                    <pre class="bg-light p-2 rounded" style="font-size:0.7rem;">Sample&#9;A1&#9;A2&#9;B1&#9;B2&#9;C1&#9;C2</pre>
+                    <p class="mt-2 mb-1"><strong>T1K single-sample TSV</strong> (auto-detected, one file per sample):</p>
+                    <pre class="bg-light p-2 rounded" style="font-size:0.7rem;">HLA-A&#9;...&#9;A*01:01&#9;...&#9;...&#9;A*02:01</pre>
+                    <p class="mt-2 mb-1"><strong>T1K multi-sample long format</strong> (extracted batch CSV):</p>
+                    <pre class="bg-light p-2 rounded" style="font-size:0.7rem;">Sample_ID,Gene,...,Allele_1,Allele_2,...
+sample1,HLA-A,...,HLA-A*01:01,...,HLA-A*02:01,...</pre>
+                    <p class="mt-2 mb-0 text-muted">
+                      Class II columns are optional. Missing alleles: blank, <code>.</code>, or <code>NA</code>.
+                      Single alleles give HED = 0.
+                    </p>
+                  </div>
+                </details>
+              </div>
+
+              <div class="mb-2">
+                <details class="border rounded small">
+                  <summary class="px-3 py-2 text-muted" style="cursor:pointer; list-style:none; user-select:none;">
+                    &#9656; Allele coverage
+                  </summary>
+                  <div class="px-3 pb-3 pt-1">
+                    <table class="table table-sm table-borderless mb-1 mt-2" style="font-size:0.8rem;">
+                      <thead class="table-light">
+                        <tr>
+                          <th>Locus</th>
+                          <th>Full mode sequence</th>
+                          <th>ABS-only mode sequence</th>
+                          <th>Source (full)</th>
+                          <th class="text-end">Full alleles</th>
+                          <th class="text-end">ABS-only alleles</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {% for info in coverage_info %}
+                        {% set locus = info.locus %}
+                        <tr>
+                          <td class="fw-semibold">{{ info.display_name }}</td>
+                          {% if locus in ('A','B','C') %}
+                            <td>Exon 2+3 (181 AA)</td>
+                            <td>ABS only (32 AA)</td>
+                            <td>Lenz CWD + IMGT 3.64.0</td>
+                            <td class="text-end">{{ info.full_n }}</td>
+                            <td class="text-end">{{ info.absonly_n }}</td>
+                          {% elif locus in ('DRB1','DQB1') %}
+                            <td>Exon 2 (89 AA)</td>
+                            <td>ABS only (24 AA)</td>
+                            <td>Lenz CWD + IMGT 3.64.0</td>
+                            <td class="text-end">{{ info.full_n }}</td>
+                            <td class="text-end">{{ info.absonly_n }}</td>
+                          {% elif locus == 'DPB1' %}
+                            <td>Exon 2 (87 AA)</td>
+                            <td>ABS only (15 AA)</td>
+                            <td>IMGT 3.64.0</td>
+                            <td class="text-end">{{ info.full_n }}</td>
+                            <td class="text-end">{{ info.absonly_n }}</td>
+                          {% elif locus == 'DQA1' %}
+                            <td>Exon 2 (82 AA)</td>
+                            <td>ABS only (10 AA)</td>
+                            <td>IMGT 3.64.0</td>
+                            <td class="text-end">{{ info.full_n }}</td>
+                            <td class="text-end">{{ info.absonly_n }}</td>
+                          {% else %}
+                            <td>Exon 2 (81 AA)</td>
+                            <td>ABS only (9 AA)</td>
+                            <td>IMGT 3.64.0</td>
+                            <td class="text-end">{{ info.full_n }}</td>
+                            <td class="text-end">{{ info.absonly_n }}</td>
+                          {% endif %}
+                        </tr>
+                        {% endfor %}
+                      </tbody>
+                    </table>
+                    <p class="text-muted mb-0" style="font-size:0.75rem;">
+                      <strong>Full mode:</strong> A/B/C, DRB1, DQB1 use Lenz CWD as the primary source;
+                      IMGT/HLA 3.64.0 provides fallback coverage for alleles absent from the CWD catalogue.
+                      DPB1, DQA1, DPA1 use IMGT 3.64.0 directly (no Lenz FASTA exists for these loci).
+                      Class II windows are the codons encoded entirely by exon 2 (mature residues: DRB1/DQB1
+                      6–94, DPB1 6–92, DQA1 6–87, DPA1 4–84). This is the standard HED of Pierini &amp; Lenz 2018
+                      and Chowell et al. 2019.<br>
+                      <strong>ABS-only mode:</strong> A/B/C, DRB1, DQB1 use the optional ABSonly FASTAs of the Lenz
+                      package, which cover only the CWD catalogue (no IMGT fallback). This is not the method
+                      of Pierini &amp; Lenz 2018 or Chowell et al. 2019, which used the full domain.
+                      DPB1 (15 positions) and DPA1 (9 positions) use ABS positions derived from the HLA-DP
+                      crystal structures (Dai 2010, Klobuch 2022); DQA1 (10 positions) from the HLA-DQ2
+                      structures (Kim 2004, Nguyen 2017).
+                      Alleles not in catalogue return NA.
+                    </p>
+                  </div>
+                </details>
+              </div>
+
+              <div class="mb-2">
+                <details class="border rounded small">
+                  <summary class="px-3 py-2 text-muted" style="cursor:pointer; list-style:none; user-select:none;">
+                    &#9656; Key references
+                  </summary>
+                  <div class="px-3 pb-3 pt-1">
+                    <ol class="mb-0" style="font-size:0.8rem; padding-left:1.2rem;">
+                      <li class="mb-2">
+                        <strong>Bjorkman et al. 1987 — HLA-A2 crystal structure; class I ABS positions</strong><br>
+                        Bjorkman PJ, Saper MA, Samraoui B, Bennett WS, Strominger JL, Wiley DC.<br>
+                        <em>Nature.</em> 1987;329(6139):506–512.<br>
+                        DOI: <a href="https://doi.org/10.1038/329506a0" target="_blank">10.1038/329506a0</a>
+                      </li>
+                      <li class="mb-2">
+                        <strong>Brown et al. 1988 — class II ABS model; source of the DRB1/DQB1 ABS positions used by Lenz</strong><br>
+                        Brown JH, Jardetzky T, Saper MA, Samraoui B, Bjorkman PJ, Wiley DC.<br>
+                        <em>Nature.</em> 1988;332(6167):845–850.<br>
+                        DOI: <a href="https://doi.org/10.1038/332845a0" target="_blank">10.1038/332845a0</a><br>
+                        <small class="text-muted">A modelling paper, not a crystal structure. The experimental
+                        HLA-DR1 structure appeared five years later: Brown JH, Jardetzky TS, Gorga JC, Stern LJ,
+                        Urban RG, Strominger JL, Wiley DC. <em>Nature.</em> 1993;364(6432):33–39,
+                        DOI: <a href="https://doi.org/10.1038/364033a0" target="_blank">10.1038/364033a0</a></small>
+                      </li>
+                      <li class="mb-2">
+                        <strong>Chowell et al. 2019 — HED applied to cancer immunotherapy; class I HED over exons 2+3, as in full mode</strong><br>
+                        Chowell D, Krishna C, Pierini F, Makarov V, Rizvi NA, Kuo F, Morris LGT, Riaz N, Lenz TL, Chan TA.<br>
+                        <em>Nat Med.</em> 2019;25(11):1715–1720.<br>
+                        DOI: <a href="https://doi.org/10.1038/s41591-019-0639-4" target="_blank">10.1038/s41591-019-0639-4</a>
+                      </li>
+                      <li class="mb-2">
+                        <strong>Dai et al. 2010 — first HLA-DP crystal structure (DPB1*02:01); source of DPB1 ABS pocket residues</strong><br>
+                        Dai S, Murphy GA, Crawford F, Mack DG, Falta MT, Marrack P, Kappler JW, Fontenot AP.<br>
+                        <em>Proc Natl Acad Sci USA.</em> 2010;107(16):7425–7430.<br>
+                        DOI: <a href="https://doi.org/10.1073/pnas.1001772107" target="_blank">10.1073/pnas.1001772107</a>
+                        &nbsp;|&nbsp; PDB: <a href="https://www.rcsb.org/structure/3LQZ" target="_blank">3LQZ</a>
+                      </li>
+                      <li class="mb-2">
+                        <strong>Klobuch et al. 2022 — HLA-DP1 crystal structure (DPB1*01:01); reverse peptide binding; detailed P1/P6/P9 contacts</strong><br>
+                        Klobuch S, Lim JJ, van Balen P, Kester MGD, de Klerk W, de Ru AH, Pothast CR, Jedema I, Drijfhout JW, Rossjohn J, Reid HH, van Veelen PA, Falkenburg JHFF, Heemskerk MHM.<br>
+                        <em>Proc Natl Acad Sci USA.</em> 2022;119(49):e2214331119.<br>
+                        DOI: <a href="https://doi.org/10.1073/pnas.2214331119" target="_blank">10.1073/pnas.2214331119</a>
+                        &nbsp;|&nbsp; PDB: <a href="https://www.rcsb.org/structure/7T6I" target="_blank">7T6I</a>
+                      </li>
+                      <li class="mb-2">
+                        <strong>Kim et al. 2004 — HLA-DQ2 crystal structure (DQA1*05:01); α-chain peptide contacts and the α53 deletion</strong><br>
+                        Kim CY, Quarsten H, Bergseng E, Khosla C, Sollid LM.<br>
+                        <em>Proc Natl Acad Sci USA.</em> 2004;101(12):4175–4179.<br>
+                        DOI: <a href="https://doi.org/10.1073/pnas.0306885101" target="_blank">10.1073/pnas.0306885101</a>
+                        &nbsp;|&nbsp; PDB: <a href="https://www.rcsb.org/structure/1S9V" target="_blank">1S9V</a>
+                      </li>
+                      <li class="mb-2">
+                        <strong>Nguyen et al. 2017 — HLA-DQ2.5·CLIP structures; the α9–α22–α24–α31 hydrogen bond network</strong><br>
+                        Nguyen T-B, Jayaraman P, Bergseng E, Madhusudhan MS, Kim C-Y, Sollid LM.<br>
+                        <em>J Biol Chem.</em> 2017;292(22):9218–9228.<br>
+                        DOI: <a href="https://doi.org/10.1074/jbc.M117.785139" target="_blank">10.1074/jbc.M117.785139</a>
+                        &nbsp;|&nbsp; PDB: <a href="https://www.rcsb.org/structure/5KSU" target="_blank">5KSU</a> /
+                        <a href="https://www.rcsb.org/structure/5KSV" target="_blank">5KSV</a>
+                      </li>
+                      <li class="mb-2">
+                        <strong>Grantham 1974 — the amino acid distance matrix</strong><br>
+                        Grantham R. Amino acid difference formula to help explain protein evolution.<br>
+                        <em>Science.</em> 1974;185(4154):862–864.<br>
+                        DOI: <a href="https://doi.org/10.1126/science.185.4154.862" target="_blank">10.1126/science.185.4154.862</a>
+                      </li>
+                      <li class="mb-2">
+                        <strong>Pierini &amp; Lenz 2018 — divergent allele advantage; the HED method itself</strong><br>
+                        Pierini F, Lenz TL.<br>
+                        <em>Mol Biol Evol.</em> 2018;35(9):2145–2158.<br>
+                        DOI: <a href="https://doi.org/10.1093/molbev/msy116" target="_blank">10.1093/molbev/msy116</a>
+                      </li>
+                      <li class="mb-2">
+                        <strong>Pagliuca et al. 2021 — HED including DPB1 (β chains only), computed with the Lenz script</strong><br>
+                        Pagliuca S, Gurnari C, Awada H, et al.<br>
+                        <em>Blood.</em> 2021;138(26):2781–2798.<br>
+                        DOI: <a href="https://doi.org/10.1182/blood.2021012900" target="_blank">10.1182/blood.2021012900</a>
+                      </li>
+                      <li class="mb-2">
+                        <strong>Van Den Broek et al. 2026 — HED between whole DQ αβ heterodimers of donor and recipient</strong><br>
+                        Van Den Broek DAJ, Agrawal A, Crespo M, et al.<br>
+                        <em>Nat Commun.</em> 2026;17:9918.<br>
+                        DOI: <a href="https://doi.org/10.1038/s41467-026-76912-7" target="_blank">10.1038/s41467-026-76912-7</a>
+                      </li>
+                    </ol>
+                  </div>
+                </details>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+{% endblock %}

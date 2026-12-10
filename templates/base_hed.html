@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0" name="viewport">
+  <title>{% block title %}Total HED-all{% endblock %}</title>
+  <meta content="HLA Evolutionary Divergence calculator" name="description">
+
+  <link rel="icon" href="{{ url_for('static', filename='assets/img/favicon.ico') }}" />
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='assets/img/apple-touch-icon.png') }}" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&family=Work+Sans:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='assets/vendor/bootstrap/css/bootstrap.min.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='assets/vendor/bootstrap-icons/bootstrap-icons.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='assets/css/style.css') }}" />
+</head>
+
+<body>
+  <div class="page-wrapper d-flex flex-column min-vh-100">
+
+    <main class="flex-fill">
+      {% block content %}{% endblock %}
+    </main>
+
+    {% include "footer.html" %}
+
+  </div>
+
+  <script src="{{ url_for('static', filename='assets/vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+</body>
+</html>
