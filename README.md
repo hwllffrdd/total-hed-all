@@ -51,3 +51,23 @@ To stop the app, press **Ctrl+C** in the terminal.
   The accepted formats are listed on the page under *Supported formats*.
 
 Results can be downloaded as CSV. The method is explained on the *About* page.
+
+## 4. Licence
+
+The source code in this repository is released under the MIT licence
+(see `LICENSE`).
+
+The repository also redistributes reference data that are **not** covered
+by that licence:
+
+- Peptide-binding-domain and antigen-binding-site sequence files and the
+  Grantham distance matrix from the granthamdist package
+  (Pierini & Lenz, 2018; https://sourceforge.net/projects/granthamdist/).
+  The package asks that Pierini & Lenz (2018) be cited for results derived
+  from these files.
+- Protein and nucleotide alignments from the IPD-IMGT/HLA Database,
+  release 3.64.0 (https://www.ebi.ac.uk/ipd/imgt/hla/), subject to that
+  database's own terms of use.
+
+These files remain under their original terms. The MIT licence applies to
+the code only.
