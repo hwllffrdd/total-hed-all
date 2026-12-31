@@ -26,7 +26,31 @@ python3 -m venv .venv
 
 You only need to do this once.
 
-## 2. Run
+## 2. Reference data
+
+Total HED-all needs the IPD-IMGT/HLA protein alignments. They are not
+included here: the IPD-IMGT/HLA Database asks that its data be linked
+rather than mirrored, so you download them yourself, once.
+
+Get these eight files from
+<https://github.com/ANHIG/IMGTHLA/tree/3640/alignments>:
+
+```
+A_prot.txt     B_prot.txt     C_prot.txt     DRB1_prot.txt
+DQB1_prot.txt  DPB1_prot.txt  DQA1_prot.txt  DPA1_prot.txt
+```
+
+Save them unchanged into the `hed/data/` directory.
+
+Use the branch for release **3.64.0** as linked above. The application
+checks its sequences against stored reference values when it starts, and
+will refuse to run if a different release has moved any sequence window.
+
+The IPD-IMGT/HLA data are copyright of the IPD-IMGT/HLA Database and are
+distributed under a Creative Commons Attribution-NoDerivs licence. Please
+cite Barker et al. (2026) when you use them.
+
+## 3. Run
 
 **Windows**
 
@@ -44,7 +68,7 @@ Then open <http://127.0.0.1:5050> in your web browser.
 
 To stop the app, press **Ctrl+C** in the terminal.
 
-## 3. Use
+## 4. Use
 
 - **One sample:** choose the alleles and click *Calculate HED*.
 - **Many samples:** upload a CSV or TSV file and click *Upload and Calculate*.
@@ -52,7 +76,7 @@ To stop the app, press **Ctrl+C** in the terminal.
 
 Results can be downloaded as CSV. The method is explained on the *About* page.
 
-## 4. Licence
+## 5. Licence
 
 The source code in this repository is released under the MIT licence
 (see `LICENSE`).
