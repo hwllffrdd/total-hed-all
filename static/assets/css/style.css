@@ -1282,68 +1282,6 @@ blockquote {
   border-left: 4px solid #bcc4d1;
 }
 
-/*--------------------------------------------------------------
-# Footer
---------------------------------------------------------------*/
-#footer {
-  background: #222831;
-  padding-top: 50px;
-  padding-bottom: 50px;
-}
-
-#footer .socials-media {
-  width: 100%;
-}
-
-#footer .socials-media ul {
-  display: inline-block;
-  float: none;
-  margin: 0 0 20px 0;
-}
-
-#footer .socials-media ul li {
-  float: left;
-  margin-left: 10px;
-  margin-right: 10px;
-}
-
-#footer .socials-media ul li a {
-  font-size: 24px;
-  color: #999;
-  letter-spacing: 0.1em;
-  font-weight: 500;
-  background: transparent;
-  text-transform: uppercase;
-  transition: all 0.5s ease-in-out 0s;
-}
-
-#footer .socials-media ul li a:hover {
-  color: #ebedf1;
-  transition: all 0.5s ease-in-out 0s;
-}
-
-#footer p {
-  font-size: 12px;
-  color: #747474;
-  letter-spacing: 0.1em;
-  font-weight: 500;
-  margin-top: 0;
-  text-transform: uppercase;
-}
-
-.credits {
-  font-size: 13px;
-  color: #747474;
-}
-
-#footer a {
-  color: #bcc4d1; /* New color for links in the footer */
-}
-
-#footer a:hover {
-  color: #ebedf1; /* New hover color for links in the footer */
-}
-
 /** Width between 1200x to 0
  *  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  */
@@ -1423,14 +1361,6 @@ blockquote {
   .contact-contact {
     margin-bottom: 30px;
   }
-
-  /* Footer */
-  #footer .socials-media ul li {
-    margin-right: 0;
-    margin-left: 0;
-    float: none;
-    display: inline-block;
-  }
 }
 
 /** Width between 767px to 0
@@ -1505,14 +1435,6 @@ blockquote {
   /* Contact */
   .contact-contact {
     margin-bottom: 30px;
-  }
-
-  /* Footer */
-  #footer .socials-media ul li {
-    margin-right: 0;
-    margin-left: 0;
-    float: none;
-    display: inline-block;
   }
 }
 
@@ -1589,14 +1511,6 @@ blockquote {
   .contact-contact {
     margin-bottom: 30px;
   }
-
-  /* Footer */
-  #footer .socials-media ul li {
-    margin-right: 0;
-    margin-left: 0;
-    float: none;
-    display: inline-block;
-  }
 }
 
 /** Width between 480px to 0
@@ -1671,14 +1585,6 @@ blockquote {
   .contact-contact {
     margin-bottom: 30px;
   }
-
-  /* Footer */
-  #footer .socials-media ul li {
-    margin-right: 0;
-    margin-left: 0;
-    float: none;
-    display: inline-block;
-  }
 }
 
 /** Width between 320px to 0
@@ -1752,14 +1658,6 @@ blockquote {
   /* Contact */
   .contact-contact {
     margin-bottom: 30px;
-  }
-
-  /* Footer */
-  #footer .socials-media ul li {
-    margin-right: 0;
-    margin-left: 0;
-    float: none;
-    display: inline-block;
   }
 
   /* Single page */

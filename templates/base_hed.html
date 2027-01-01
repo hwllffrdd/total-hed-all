@@ -15,7 +15,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Averia+Serif+Libre:ital,wght@0,300;0,400;0,700;1,300;1,400;1,700&family=Work+Sans:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="{{ url_for('static', filename='assets/vendor/bootstrap/css/bootstrap.min.css') }}" />
-  <link rel="stylesheet" href="{{ url_for('static', filename='assets/vendor/bootstrap-icons/bootstrap-icons.css') }}" />
   <link rel="stylesheet" href="{{ url_for('static', filename='assets/css/style.css') }}" />
 </head>
 
@@ -26,7 +25,9 @@
       {% block content %}{% endblock %}
     </main>
 
-    {% include "footer.html" %}
+    <div class="text-center text-muted small py-4">
+      Designed with <a href="https://bootstrapmade.com/">BootstrapMade</a>
+    </div>
 
   </div>
 

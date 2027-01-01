@@ -2,27 +2,30 @@
 {% block title %}HED Results — Total HED-all{% endblock %}
 
 {% block content %}
-<div style="padding-top: 90px;">
-  <div class="container pb-5">
+<section style="padding: 50px 0 30px;">
+  <div class="container">
+    <div class="d-flex align-items-center gap-3">
+      <a href="{{ url_for('hed.index') }}" class="flex-shrink-0">
+        <img src="{{ url_for('static', filename='assets/img/hed.png') }}" alt="Total HED-all"
+             style="height: 80px; width: auto;">
+      </a>
 
-      <div class="d-flex justify-content-between align-items-center mb-3">
-        <div>
-          <h2 class="mb-1">Results</h2>
-          <span class="badge {{ 'bg-primary' if mode == 'full' else 'bg-secondary' }} fs-6">
-            {{ mode_info.label }}
-          </span>
-          <small class="text-muted ms-2">{{ mode_info.short }}</small>
-        </div>
-        <div>
-          <a href="{{ url_for('hed.download') }}" class="btn btn-outline-secondary btn-sm me-2">
-            Download CSV
-          </a>
-          <a href="{{ url_for('hed.index') }}" class="btn btn-outline-primary btn-sm">
-            New calculation
-          </a>
-        </div>
+      <div>
+        <h1 class="mb-2">Total HED-all: Results</h1>
+        <p class="lead text-muted mb-0 mt-1">{{ mode_info.label }}</p>
+        <div class="small text-muted">{{ mode_info.short }}</div>
       </div>
     </div>
+
+    <div class="d-flex flex-wrap gap-2 mt-4">
+      <a href="{{ url_for('hed.index') }}" class="btn btn-primary">New calculation</a>
+      <a href="{{ url_for('hed.download') }}" class="btn btn-outline-secondary">Download CSV</a>
+    </div>
+  </div>
+</section>
+
+<section class="py-4">
+  <div class="container">
 
       {% if mode == 'absonly' %}
       <div class="alert alert-info py-2 small">
@@ -55,7 +58,7 @@
 
       <div class="table-responsive">
         <table class="table table-hover table-sm align-middle"
-               style="font-family: 'Work Sans', helvetica; font-size: 14px;">
+               style="font-family: 'Work Sans', helvetica; font-size: 14px; max-width: none;">
           <thead class="table-light">
             <tr>
               <th>Sample</th>
@@ -157,6 +160,6 @@
         </div>
       </div>
 
-    </div>
   </div>
+</section>
 {% endblock %}
